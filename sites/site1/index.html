@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Website 1 - Giới thiệu | Nguyễn Phú Hưng</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; background: #f3f6fb; color: #1f2937; }
+  header { background: #1e3a8a; color: #fff; padding: 28px 20px; text-align: center; }
+  header h1 { margin: 0 0 6px; font-size: 28px; }
+  header p { margin: 0; opacity: .85; }
+  main { max-width: 900px; margin: 28px auto; padding: 0 16px; display: grid; gap: 20px; }
+  .card { background: #fff; border-radius: 10px; padding: 22px 26px; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
+  .card h2 { margin-top: 0; color: #1e3a8a; font-size: 20px; }
+  table.info td { padding: 6px 12px 6px 0; }
+  table.info td:first-child { font-weight: 600; width: 160px; }
+  ul.svc { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; padding: 0; list-style: none; }
+  ul.svc li { background: #eef2ff; border-radius: 8px; padding: 12px; text-align: center; font-weight: 600; }
+  footer { text-align: center; color: #6b7280; font-size: 14px; padding: 20px; }
+  #clock { font-family: Consolas, monospace; }
+</style>
+</head>
+<body>
+<header>
+  <h1>BÀI TẬP LỚN - LẬP TRÌNH WEB</h1>
+  <p>Website 1 · Multi-domain Hosting với Docker + Nginx + Cloudflare Tunnel</p>
+</header>
+
+<main>
+  <section class="card">
+    <h2>Thông tin sinh viên</h2>
+    <table class="info">
+      <tr><td>Họ và tên</td><td>Nguyễn Phú Hưng</td></tr>
+      <tr><td>Mã sinh viên</td><td>K235480106091</td></tr>
+      <tr><td>Lớp</td><td>K59.KMT.K01</td></tr>
+      <tr><td>Học phần</td><td>Lập trình Web</td></tr>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2>Hệ thống đang chạy</h2>
+    <p>Trang này được phục vụ bởi container <b>nginx</b> theo tên miền <b id="host"></b>. Toàn bộ dịch vụ khởi chạy bằng một tệp <code>docker-compose.yml</code>:</p>
+    <ul class="svc">
+      <li>nginx</li><li>nodered</li><li>mariadb</li><li>phpmyadmin</li><li>cloudflared</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>Kiểm tra nhanh API</h2>
+    <p id="api">Đang gọi <code>/api/sinhvien</code>...</p>
+  </section>
+</main>
+
+<footer>Giờ hiện tại: <span id="clock"></span></footer>
+
+<script>
+  document.getElementById('host').textContent = location.host;
+  setInterval(() => document.getElementById('clock').textContent = new Date().toLocaleString('vi-VN'), 1000);
+
+  fetch('/api/sinhvien')
+    .then(r => r.json())
+    .then(d => {
+      document.getElementById('api').innerHTML = d.ok
+        ? `API hoạt động: có <b>${d.thongke.soluong}</b> sinh viên, tổng tiền <b>${d.thongke.tong}</b>.`
+        : 'API trả về lỗi: ' + d.msg;
+    })
+    .catch(e => document.getElementById('api').textContent = 'Không gọi được API: ' + e);
+</script>
+</body>
+</html>

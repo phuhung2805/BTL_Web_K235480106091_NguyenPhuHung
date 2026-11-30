@@ -1,0 +1,71 @@
+# Project name chứa mã sinh viên + họ tên theo yêu cầu đề bài
+name: btl_web_k235480106091_nguyenphuhung
+
+services:
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: btl_nginx
+    restart: unless-stopped
+    ports:
+      - "8088:80"            # test trên máy: http://localhost:8088 (8080 đang bị bài cũ dùng)
+    volumes:
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+      - ./sites/site1:/usr/share/nginx/site1:ro
+      - ./sites/site2:/usr/share/nginx/site2:ro
+    depends_on:
+      - nodered
+      - phpmyadmin
+    networks: [btlnet]
+
+  nodered:
+    image: nodered/node-red:4.0
+    container_name: btl_nodered
+    restart: unless-stopped
+    environment:
+      - TZ=Asia/Ho_Chi_Minh
+      - NODERED_ADMIN_HASH=${NODERED_ADMIN_HASH}   # mật khẩu đăng nhập editor (bcrypt)
+    volumes:
+      - ./nodered/data:/data
+    networks: [btlnet]
+
+  mariadb:
+    image: mariadb:11
+    container_name: btl_mariadb
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD}
+      MARIADB_DATABASE: ${MARIADB_DATABASE}
+      MARIADB_USER: ${MARIADB_USER}
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD}
+      TZ: Asia/Ho_Chi_Minh
+    volumes:
+      - mariadb_data:/var/lib/mysql
+      - ./mariadb/init:/docker-entrypoint-initdb.d:ro
+    networks: [btlnet]
+
+  phpmyadmin:
+    image: phpmyadmin:5
+    container_name: btl_phpmyadmin
+    restart: unless-stopped
+    environment:
+      PMA_HOST: mariadb
+      PMA_ABSOLUTE_URI: https://${DOMAIN_PMA}/
+    depends_on:
+      - mariadb
+    networks: [btlnet]
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: btl_cloudflared
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run --token ${TUNNEL_TOKEN}
+    depends_on:
+      - nginx
+    networks: [btlnet]
+
+volumes:
+  mariadb_data:
+
+networks:
+  btlnet:
+    driver: bridge

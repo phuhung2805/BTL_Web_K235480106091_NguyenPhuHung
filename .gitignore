@@ -1,0 +1,5 @@
+.env
+nodered/data/*
+!nodered/data/flows.json
+!nodered/data/settings.js
+MAT_KHAU_*.txt

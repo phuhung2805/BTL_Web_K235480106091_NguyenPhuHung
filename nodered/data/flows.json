@@ -1,0 +1,63 @@
+[
+    {
+        "id":  "tab_btl",
+        "type":  "tab",
+        "label":  "BTL API",
+        "disabled":  false,
+        "info":  ""
+    },
+    {
+        "id":  "in_sv",
+        "type":  "http in",
+        "z":  "tab_btl",
+        "name":  "GET /api/sinhvien",
+        "url":  "/api/sinhvien",
+        "method":  "get",
+        "upload":  false,
+        "swaggerDoc":  "",
+        "x":  170,
+        "y":  100,
+        "wires":  [
+                      [
+                          "fn_sv"
+                      ]
+                  ]
+    },
+    {
+        "id":  "fn_sv",
+        "type":  "function",
+        "z":  "tab_btl",
+        "name":  "Xu ly du lieu",
+        "func":  "// Mã nguồn của node \"function\" trong Node-RED (đã nhúng sẵn trong nodered/data/flows.json)\n// Endpoint: GET /api/sinhvien?sort=desc\u0026min=0\u0026q=\n// Thuật toán tự thiết kế:\n//   1. Lọc theo số tiền tối thiểu (min) và theo tên (q, không phân biệt hoa thường/dấu)\n//   2. Sắp xếp theo money tăng/giảm (sort=asc|desc)\n//   3. Tính thứ hạng, % so với tổng, xếp loại (A \u003e= 500, B \u003e= 200, còn lại C)\n//   4. Thống kê: tổng, trung bình, lớn nhất, nhỏ nhất\n\nconst data = [\n    { name: \u0027Cốp\u0027,   money: 123 },\n    { name: \u0027David\u0027, money: 456 },\n    { name: \u0027Lan\u0027,   money: 780 },\n    { name: \u0027Minh\u0027,  money: 95  },\n    { name: \u0027Hoa\u0027,   money: 320 },\n    { name: \u0027Tuấn\u0027,  money: 510 }\n];\n\nconst q = msg.req.query || {};\nconst sort = (q.sort || \u0027desc\u0027).toLowerCase();\nconst min = q.min === undefined || q.min === \u0027\u0027 ? 0 : Number(q.min);\nconst boDau = s =\u003e String(s).normalize(\u0027NFD\u0027).replace(/[̀-ͯ]/g, \u0027\u0027).replace(/đ/g, \u0027d\u0027).replace(/Đ/g, \u0027D\u0027).toLowerCase();\nconst tuKhoa = boDau(q.q || \u0027\u0027);\n\nmsg.headers = { \u0027Content-Type\u0027: \u0027application/json; charset=utf-8\u0027 };\n\nif (Number.isNaN(min) || min \u003c 0) {\n    msg.statusCode = 400;\n    msg.payload = { ok: 0, msg: \u0027Tham số min không hợp lệ\u0027, dssv: [] };\n    return msg;\n}\nif (sort !== \u0027asc\u0027 \u0026\u0026 sort !== \u0027desc\u0027) {\n    msg.statusCode = 400;\n    msg.payload = { ok: 0, msg: \u0027Tham số sort chỉ nhận asc hoặc desc\u0027, dssv: [] };\n    return msg;\n}\n\nlet ds = data.filter(sv =\u003e sv.money \u003e= min \u0026\u0026 boDau(sv.name).includes(tuKhoa));\nds.sort((a, b) =\u003e sort === \u0027asc\u0027 ? a.money - b.money : b.money - a.money);\n\nconst tong = ds.reduce((s, sv) =\u003e s + sv.money, 0);\nconst dssv = ds.map((sv, i) =\u003e ({\n    rank: i + 1,\n    name: sv.name,\n    money: sv.money,\n    percent: tong ? Math.round(sv.money * 1000 / tong) / 10 : 0,\n    xeploai: sv.money \u003e= 500 ? \u0027A\u0027 : (sv.money \u003e= 200 ? \u0027B\u0027 : \u0027C\u0027)\n}));\n\nmsg.statusCode = 200;\nmsg.payload = {\n    ok: 1,\n    msg: \u0027thành công\u0027,\n    dssv: dssv,\n    thongke: {\n        soluong: dssv.length,\n        tong: tong,\n        trungbinh: dssv.length ? Math.round(tong / dssv.length) : 0,\n        max: dssv.length ? Math.max(...dssv.map(s =\u003e s.money)) : 0,\n        min: dssv.length ? Math.min(...dssv.map(s =\u003e s.money)) : 0\n    },\n    thoigian: new Date().toISOString()\n};\nreturn msg;\n",
+        "outputs":  1,
+        "timeout":  0,
+        "noerr":  0,
+        "initialize":  "",
+        "finalize":  "",
+        "libs":  [
+
+                 ],
+        "x":  400,
+        "y":  100,
+        "wires":  [
+                      [
+                          "out_sv"
+                      ]
+                  ]
+    },
+    {
+        "id":  "out_sv",
+        "type":  "http response",
+        "z":  "tab_btl",
+        "name":  "Tra JSON",
+        "statusCode":  "",
+        "headers":  {
+
+                    },
+        "x":  620,
+        "y":  100,
+        "wires":  [
+
+                  ]
+    }
+]
