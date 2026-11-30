@@ -107,6 +107,12 @@
     }
   }
 
+  // Cho phép mở sẵn bộ lọc qua URL, ví dụ: /?q=hoa&min=300&sort=asc
+  for (const [k, v] of new URLSearchParams(location.search)) {
+    const el = $('f').elements[k];
+    if (el) el.value = v;
+  }
+
   $('f').addEventListener('submit', e => { e.preventDefault(); goiApi(); });
   goiApi();
 </script>

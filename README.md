@@ -65,13 +65,14 @@ lsb_release -a
 
 ## 1.2. Cài đặt Docker và Docker Compose
 
+Docker Engine và Docker Compose được cài từ kho gói của Ubuntu, sau đó thêm user vào nhóm `docker` để chạy không cần `sudo`:
+
 ```bash
-curl -fsSL https://get.docker.com | sudo sh
-sudo usermod -aG docker $USER
-newgrp docker
-docker --version
-docker compose version
-docker run hello-world
+sudo apt install -y docker.io docker-compose-v2
+sudo usermod -aG docker $USER      # đăng nhập lại để có hiệu lực
+docker --version                   # Docker version 29.1.3
+docker compose version             # Docker Compose version 2.40.3
+docker run --rm hello-world
 ```
 
 ![Docker đã cài đặt](images/02_docker_version.png)
@@ -155,11 +156,12 @@ Nginx chọn khối `server` theo header `Host` mà Cloudflare chuyển tới, n
 ```bash
 cd ~/BTL_Web_K235480106091_NguyenPhuHung
 cp .env.example .env && nano .env
-sudo chown -R 1000:1000 nodered/data     # Node-RED chạy với uid 1000
 docker compose up -d
 docker compose ps
 docker compose logs cloudflared | tail
 ```
+
+Nginx được publish ra cổng **8088** của máy (cổng 80/8080 đang bị một bài tập cũ chiếm). Từ Internet, người dùng truy cập qua Cloudflare Tunnel nên không cần mở cổng nào.
 
 ![docker compose ps](images/05_compose_ps.png)
 ![Tunnel HEALTHY](images/06_tunnel_healthy.png)
@@ -168,20 +170,19 @@ docker compose logs cloudflared | tail
 
 ![Website 1 qua tên miền thật](images/07_web1.png)
 ![Website 2 qua tên miền thật](images/08_web2.png)
+![API trả JSON](images/13_api_json.png)
 ![phpMyAdmin](images/09_phpmyadmin.png)
 ![Node-RED editor](images/10_nodered.png)
 
 ## 1.8. Tổng kết và bài học kinh nghiệm (Bài 1)
 
-> Hãy sửa phần này theo đúng các lỗi bạn thực sự gặp.
-
 | Lỗi gặp phải | Nguyên nhân | Cách khắc phục |
 |---|---|---|
-| `permission denied ... docker.sock` | User chưa thuộc nhóm `docker` | `sudo usermod -aG docker $USER` rồi đăng nhập lại |
-| Node-RED báo `EACCES: permission denied, /data` | Thư mục mount thuộc root, container chạy uid 1000 | `sudo chown -R 1000:1000 nodered/data` |
-| Cloudflare báo lỗi **502 Bad Gateway** | Public hostname trỏ `localhost:80` (localhost là chính container cloudflared) | Đổi service thành `http://nginx:80` (tên service trong cùng network) |
-| Vào web2 nhưng hiện nội dung web1 | Sai `server_name` nên rơi vào `default_server` | Sửa `server_name` khớp đúng subdomain, `docker compose restart nginx` |
-| phpMyAdmin chuyển hướng sai về http | phpMyAdmin không biết nó nằm sau HTTPS proxy | Đặt `PMA_ABSOLUTE_URI=https://pma.../` |
+| `permission denied while trying to connect to the docker API at unix:///var/run/docker.sock` | User `hung` chưa thuộc nhóm `docker`, socket chỉ cho `root:docker` | `usermod -aG docker hung`, mở lại phiên WSL |
+| `docker compose up` báo cổng đã được dùng | Bộ container của bài tập cũ đang chiếm cổng 80, 8080, 1880 | Đổi cổng publish của nginx sang `8088:80`; container mới đặt `container_name` riêng (`btl_*`) để không trùng |
+| Trang tạo Tunnel không cho bấm **Continue** | Cloudflare chờ connector kết nối mới cho sang bước tiếp | Vào trang chi tiết tunnel → tab **Routes** → *Add route* để thêm 4 *Published application* trước, chạy connector sau |
+| Website báo **Cloudflare Tunnel error (530)** dù trước đó chạy bình thường | WSL tự tắt máy ảo khi không còn cửa sổ Ubuntu nào mở → toàn bộ container (kể cả `cloudflared`) dừng theo | Giữ WSL luôn chạy bằng một tiến trình nền `wsl -d Ubuntu -- sleep infinity` (hoặc cấu hình `vmIdleTimeout` trong `.wslconfig`) |
+| Token tunnel suýt bị lộ | Token có quyền chạy tunnel của tài khoản | Chỉ lưu trong `.env`, thêm `.env` vào `.gitignore`, không chụp/ dán token ra ngoài |
 
 **Kiến thức rút ra:** cách dùng Docker Compose để điều phối nhiều container trong một mạng nội bộ, gọi nhau bằng tên service; cơ chế Virtual Host của Nginx dựa trên header `Host`; Cloudflare Tunnel giúp public dịch vụ ra Internet có HTTPS mà không cần IP tĩnh hay mở cổng router.
 
@@ -277,9 +278,14 @@ async function goiApi() {
 }
 ```
 
-![Website 2 hiển thị dữ liệu](images/14_web2_result.png)
-![Lọc và sắp xếp](images/15_web2_filter.png)
-![DevTools Network không lỗi](images/16_devtools.png)
+![Website 2 hiển thị dữ liệu](images/08_web2.png)
+![Tìm theo tên (q=tuan)](images/14_web2_result.png)
+![Lọc min=300, sắp xếp tăng dần](images/15_web2_filter.png)
+![DevTools không có lỗi CORS / Mixed Content](images/16_devtools.png)
+
+*Hai dòng cảnh báo trong Console đến từ tiện ích của trình duyệt Cốc Cốc (`onboarding.js`, Summarizer API), không phải từ mã của trang; không có lỗi CORS hay Mixed Content.*
+
+Trang cũng đọc bộ lọc từ URL, ví dụ `https://web2.hungtienganh.id.vn/?min=300&sort=asc` sẽ tự điền form và gọi API tương ứng.
 
 ## 2.5. Tổng kết và bài học kinh nghiệm (Bài 2)
 
