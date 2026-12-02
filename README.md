@@ -4,7 +4,7 @@
 |---|---|
 | **Họ và tên** | Nguyễn Phú Hưng |
 | **Mã sinh viên** | K235480106091 |
-| **Lớp** | K59.KMT.K01 |
+| **Lớp** | K59KMT.K01 |
 | **Học phần** | Lập trình Web |
 | **Website 1** | https://web1.hungtienganh.id.vn |
 | **Website 2 (API)** | https://web2.hungtienganh.id.vn |
@@ -284,9 +284,7 @@ async function goiApi() {
 ![Website 2 hiển thị dữ liệu](images/08_web2.png)
 ![Tìm theo tên (q=tuan)](images/14_web2_result.png)
 ![Lọc min=300, sắp xếp tăng dần](images/15_web2_filter.png)
-![DevTools không có lỗi CORS / Mixed Content](images/16_devtools.png)
-
-*Hai dòng cảnh báo trong Console đến từ tiện ích của trình duyệt Cốc Cốc (`onboarding.js`, Summarizer API), không phải từ mã của trang; không có lỗi CORS hay Mixed Content.*
+Kiểm tra trong công cụ nhà phát triển khi mở `https://web2.hungtienganh.id.vn/?min=300&sort=asc`: Console **không có lỗi**; tab Network chỉ có 2 yêu cầu, cả hai đều HTTPS, cùng tên miền `web2.hungtienganh.id.vn` và trả `200` (trang HTML và `GET /api/sinhvien?q=&min=300&sort=asc`). Như vậy không có lỗi CORS hay Mixed Content.
 
 Trang cũng đọc bộ lọc từ URL, ví dụ `https://web2.hungtienganh.id.vn/?min=300&sort=asc` sẽ tự điền form và gọi API tương ứng.
 
