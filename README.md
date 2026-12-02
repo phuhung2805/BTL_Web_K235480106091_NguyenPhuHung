@@ -10,7 +10,7 @@
 | **Website 2 (API)** | https://web2.hungtienganh.id.vn |
 | **API** | https://web2.hungtienganh.id.vn/api/sinhvien |
 | **Mã nguồn** | https://github.com/phuhung2805/BTL_Web_K235480106091_NguyenPhuHung |
-| **Báo cáo in (PDF / Word)** | [K235480106091_NguyenPhuHung_BaoCao_BTL_LapTrinhWeb.pdf](K235480106091_NguyenPhuHung_BaoCao_BTL_LapTrinhWeb.pdf) · [.docx](K235480106091_NguyenPhuHung_BaoCao_BTL_LapTrinhWeb.docx) |
+| **Báo cáo Word (quy trình từng bước)** | [K235480106091_NguyenPhuHung_BaoCao_BTL_LapTrinhWeb.docx](K235480106091_NguyenPhuHung_BaoCao_BTL_LapTrinhWeb.docx) |
 
 ---
 
