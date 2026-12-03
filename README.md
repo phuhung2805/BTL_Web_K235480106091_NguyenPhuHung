@@ -51,17 +51,14 @@ Trình duyệt ──HTTPS──> Cloudflare ──Tunnel──> cloudflared ─
 
 ## 1.1. Thiết lập môi trường Linux (WSL2 - Ubuntu)
 
-Mở PowerShell với quyền Administrator:
+Máy dùng Windows 11 có sẵn WSL2 với bản phân phối **Ubuntu 26.04.1 LTS** (nhân 6.6.87.2-microsoft-standard-WSL2, WSL 2.6.3.0). Kiểm tra:
 
 ```powershell
-wsl --install -d Ubuntu-24.04
+wsl -l -v                 # Ubuntu  Running  2
 ```
-
-Khởi động lại máy, mở Ubuntu, tạo user, rồi cập nhật:
-
 ```bash
-sudo apt update && sudo apt upgrade -y
-lsb_release -a
+lsb_release -a            # Ubuntu 26.04.1 LTS (resolute)
+uname -r                  # 6.6.87.2-microsoft-standard-WSL2
 ```
 
 ![Cài đặt WSL Ubuntu](images/01_wsl_ubuntu.png)
@@ -82,10 +79,12 @@ docker run --rm hello-world
 
 ## 1.3. Chuẩn bị tên miền và Cloudflare Tunnel
 
-1. Thêm tên miền vào Cloudflare, trỏ nameserver của nhà đăng ký về Cloudflare.
-2. Vào **Zero Trust → Networks → Tunnels → Create a tunnel** → chọn *Cloudflared* → đặt tên `btl-k235480106091`.
-3. Sao chép **token** ở bước *Install connector* và dán vào `.env` (`TUNNEL_TOKEN=...`).
-4. Tab **Public Hostname**, thêm 4 hostname, tất cả đều trỏ về service `HTTP` → `nginx:80`:
+1. Tên miền `hungtienganh.id.vn` dùng nameserver của Cloudflare (trạng thái Active).
+2. Trên Cloudflare: **Networking → Tunnels → Create Tunnel**, đặt tên `btl-k235480106091`.
+3. Nút *Continue* bị khoá khi connector chưa kết nối, nên vào trang chi tiết tunnel → tab **Routes** → *Add route* →
+   *Published application*, thêm 4 tên miền phụ, tất cả trỏ về service `http://nginx:80` (tên dịch vụ trong mạng Docker).
+   Cloudflare tự tạo bản ghi CNAME.
+4. Token của tunnel (mục *Add a replica*) được ghi thẳng từ clipboard vào `.env` (`TUNNEL_TOKEN=...`) bằng script, không hiện ra màn hình.
 
 | Subdomain | Service |
 |---|---|
@@ -112,6 +111,7 @@ services:
       - ./sites/site2:/usr/share/nginx/site2:ro
   nodered:
     image: nodered/node-red:4.0
+    environment: [NODERED_ADMIN_HASH=${NODERED_ADMIN_HASH}]   # mật khẩu trình soạn (bcrypt)
     volumes: [./nodered/data:/data]
   mariadb:
     image: mariadb:11
@@ -245,6 +245,19 @@ return msg;
 ![Flow Node-RED](images/11_nodered_flow.png)
 ![Code node function](images/12_nodered_function.png)
 
+### Bảo vệ trình soạn Node-RED
+
+`nodered.hungtienganh.id.vn` công khai trên Internet nên trình soạn được bật `adminAuth` trong `nodered/data/settings.js`;
+mật khẩu chỉ lưu dạng hash bcrypt, truyền qua biến môi trường `NODERED_ADMIN_HASH`. Gọi `/flows` khi chưa đăng nhập trả **401**,
+còn `/api/sinhvien` vẫn công khai.
+
+```javascript
+adminAuth: process.env.NODERED_ADMIN_HASH ? {
+    type: 'credentials',
+    users: [{ username: 'admin', password: process.env.NODERED_ADMIN_HASH, permissions: '*' }]
+} : undefined,
+```
+
 ## 2.3. Định tuyến API qua Nginx Reverse Proxy
 
 ```nginx
@@ -290,14 +303,12 @@ Trang cũng đọc bộ lọc từ URL, ví dụ `https://web2.hungtienganh.id.v
 
 ## 2.5. Tổng kết và bài học kinh nghiệm (Bài 2)
 
-> Hãy sửa phần này theo đúng các lỗi bạn thực sự gặp.
-
-| Lỗi gặp phải | Nguyên nhân | Cách khắc phục |
+| Vấn đề gặp phải | Nguyên nhân | Cách giải quyết |
 |---|---|---|
-| Gọi `http://localhost:1880/api/...` từ trang https bị chặn | Mixed Content + CORS khác origin | Gọi đường dẫn tương đối `/api/...`, Nginx proxy sang Node-RED |
-| API trả `404` qua Nginx | `proxy_pass` thiếu/thừa dấu `/` làm sai đường dẫn | `location /api/ { proxy_pass http://nodered:1880/api/; }` |
-| Trình duyệt hiển thị JSON dạng text, lỗi font tiếng Việt | Thiếu header Content-Type charset | `msg.headers = {'Content-Type': 'application/json; charset=utf-8'}` |
-| Sửa flow xong API không đổi | Chưa bấm **Deploy** | Deploy lại, kiểm tra tab Debug |
-| Tham số `min=abc` làm kết quả rỗng | Không kiểm tra đầu vào | Kiểm tra `Number.isNaN`, trả `ok: 0` + HTTP 400 |
+| Gọi `?q=TUẤN` bằng curl trả danh sách rỗng | curl gửi ký tự có dấu chưa mã hoá URL | Mã hoá bằng `URLSearchParams` / `encodeURIComponent`; trình duyệt và web2 đã làm sẵn (`?q=TU%E1%BA%A4N` trả đúng Tuấn) |
+| Trình soạn Node-RED công khai qua nodered.*, ai cũng sửa được flow | Node-RED mặc định không yêu cầu đăng nhập | Bật `adminAuth`, mật khẩu băm bcrypt qua biến môi trường; chưa đăng nhập trả 401 |
+| Không đăng nhập được Node-RED | Mật khẩu sinh ngẫu nhiên lẫn hoa/thường/số, gõ nhầm | Đối chiếu bằng `bcrypt.compareSync` (cấu hình đúng), đổi sang mật khẩu dễ gõ, vẫn lưu dạng hash |
+| Tham số sai có thể cho kết quả khó hiểu | `Number("abc")` là NaN, so sánh luôn sai | Kiểm tra đầu vào, trả `ok: 0` và HTTP 400 kèm thông báo |
+| Cần mở sẵn trang đã lọc để chụp minh chứng | Form chỉ lấy giá trị mặc định khi tải trang | Đọc `location.search` và điền vào form trước khi gọi API |
 
 **Kiến thức rút ra:** xây dựng REST API bằng mô hình luồng của Node-RED; vai trò của reverse proxy trong việc gom nhiều dịch vụ về chung một origin; chính sách Same-Origin, CORS và Mixed Content của trình duyệt; dùng `fetch` + `async/await` để lấy JSON và render DOM.
